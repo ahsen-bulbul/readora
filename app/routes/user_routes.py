@@ -1,18 +1,29 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
-from app.schemas.user_schema import UserCreate, UserResponse
-from app.services.user_service import UserService
+import shutil, os
 from app.core.database import get_db
+from app.services.user_service import UserService
+from app.utils.jwt_handler import get_current_user
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
-@router.post("/register", response_model=UserResponse)
-def register_user(user: UserCreate, db: Session = Depends(get_db)):
+UPLOAD_DIR = "uploads/profiles"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+@router.post("/upload-profile")
+def upload_profile_image(
+    file: UploadFile = File(...), 
+    user_id: int = Depends(get_current_user), 
+    db: Session = Depends(get_db)
+):
+    if not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Invalid file type")
+
+    file_path = f"{UPLOAD_DIR}/{user_id}_{file.filename}"
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
     service = UserService(db)
-    existing_user = service.get_user_by_email(user.email)
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
-        )
-    return service.create_user(user)
+    updated_user = service.update_profile_image(user_id, file_path)
+    
+    return {"profile_image": updated_user.profile_image}

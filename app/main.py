@@ -1,14 +1,33 @@
 from fastapi import FastAPI
-from app.core.database import Base, engine
-from app.routes import user_routes
+from fastapi.middleware.cors import CORSMiddleware
 
+# Router’lar
+from app.routes.user_routes import router as user_router
+from app.routes.book_routes import router as book_router
+from app.routes.review_routes import router as review_router
+
+# DB
+from app.core.database import Base, engine
+
+# Tabloları oluştur
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Readora API", version="1.0")
+app = FastAPI(title="Readora API")
 
-app.include_router(user_routes.router)
+# CORS (frontend’den istekler için)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # istersen sadece frontend URL ekleyebilirsin
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Router’ları ekle
+app.include_router(user_router)
+app.include_router(book_router)
+app.include_router(review_router)
 
 @app.get("/")
-def home():
-    return {"message": "Welcome to Readora 📚"}
-
+def root():
+    return {"message": "Welcome to Readora API!"}
