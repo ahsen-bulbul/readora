@@ -1,29 +1,42 @@
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-import shutil, os
-from app.core.database import get_db
+from app.schemas.user_schema import UserCreate, UserLogin, UserOut
 from app.services.user_service import UserService
-from app.utils.jwt_handler import get_current_user
+from app.core.database import get_db
+from app.utils.jwt_handler import create_access_token, get_current_user
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
-UPLOAD_DIR = "uploads/profiles"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-
-@router.post("/upload-profile")
-def upload_profile_image(
-    file: UploadFile = File(...), 
-    user_id: int = Depends(get_current_user), 
-    db: Session = Depends(get_db)
-):
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Invalid file type")
-
-    file_path = f"{UPLOAD_DIR}/{user_id}_{file.filename}"
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
+# 🟢 Kullanıcı kayıt
+@router.post("/register", response_model=UserOut)
+def register(user_data: UserCreate, db: Session = Depends(get_db)):
     service = UserService(db)
-    updated_user = service.update_profile_image(user_id, file_path)
-    
-    return {"profile_image": updated_user.profile_image}
+    existing_user = service.get_user_by_email(user_data.email)
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    user = service.create_user(user_data)
+    return user
+
+
+# 🟢 Giriş (login)
+@router.post("/login")
+def login(user_data: UserLogin, db: Session = Depends(get_db)):
+    service = UserService(db)
+    user = service.get_user_by_email(user_data.email)
+
+    if not user or not service.verify_password(user_data.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    access_token = create_access_token({"sub": str(user.id)})
+
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+# 🟢 Şu anki kullanıcı bilgisi (profil)
+@router.get("/me", response_model=UserOut)
+def get_me(db: Session = Depends(get_db), user_id: int = Depends(get_current_user)):
+    service = UserService(db)
+    user = service.get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
