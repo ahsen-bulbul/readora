@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import API from "../api/api";
 
 function Login() {
@@ -12,42 +12,46 @@ function Login() {
     try {
       const res = await API.post("/users/login", { email, password });
       localStorage.setItem("access_token", res.data.access_token);
-      navigate("/books"); // ✅ başarılı girişten sonra kitap sayfasına yönlendir
+      window.dispatchEvent(new Event("storage"));
+      navigate("/home");
     } catch (err) {
       alert("Geçersiz e-posta veya şifre");
     }
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gray-100">
-      <div className="bg-white shadow-md rounded-lg p-8 w-full max-w-sm">
-        <h2 className="text-2xl font-bold text-center mb-6 text-gray-700">
-          Giriş Yap
-        </h2>
-        <form onSubmit={handleLogin}>
-          <input
-            type="email"
-            placeholder="E-posta"
-            className="form-control mb-3 border border-gray-300 p-2 rounded w-full"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <input
-            type="password"
-            placeholder="Şifre"
-            className="form-control mb-3 border border-gray-300 p-2 rounded w-full"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <button
-            className="btn btn-primary w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded"
-            type="submit"
-          >
+    <div className="auth-page">
+      <div className="auth-card">
+        <h2 className="auth-title">Giriş Yap</h2>
+        <p className="auth-subtitle">Hesabınla giriş yap ve kitaplarını yönet.</p>
+        <form onSubmit={handleLogin} className="auth-form">
+          <label>
+            E-posta
+            <input
+              type="email"
+              placeholder="ornek@mail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Şifre
+            <input
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          <button type="submit" className="auth-button">
             Giriş Yap
           </button>
         </form>
+        <p className="auth-helper">
+          Hesabın yok mu? <Link to="/register">Kayıt ol</Link>
+        </p>
       </div>
     </div>
   );

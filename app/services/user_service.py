@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from app.models.user import User
-from app.schemas.user_schema import UserCreate
+from app.schemas.user_schema import UserCreate, UserUpdate
 from passlib.context import CryptContext
 from fastapi import HTTPException
 
@@ -15,6 +15,9 @@ class UserService:
 
     def get_user_by_username(self, username: str):
         return self.db.query(User).filter(User.username == username).first()
+
+    def get_user_by_id(self, user_id: int):   # ✅ eksik fonksiyon eklendi
+        return self.db.query(User).filter(User.id == user_id).first()
 
     def create_user(self, user_data: UserCreate):
         # Kullanıcı adı kontrolü
@@ -71,3 +74,10 @@ class UserService:
         self.db.commit()
         self.db.refresh(user)
         return user
+
+    def search_users(self, query: str | None = None, limit: int = 20):
+        users_query = self.db.query(User)
+        if query:
+            pattern = f"%{query}%"
+            users_query = users_query.filter(User.username.ilike(pattern))
+        return users_query.order_by(User.username).limit(limit).all()

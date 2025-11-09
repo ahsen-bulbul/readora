@@ -33,9 +33,11 @@ const AddBook = () => {
   };
 
   return (
-    <div className="add-book-container">
-      <h2>Yeni Kitap Ekle</h2>
-      <form onSubmit={handleSubmit}>
+    <div className="add-book-page">
+      <div className="add-book-container">
+        <h2>Yeni Kitap Ekle</h2>
+        <p>Kitaplığını zenginleştirmek için aşağıdaki formu doldur.</p>
+        <form onSubmit={handleSubmit}>
         <input
           type="text"
           placeholder="Kitap Adı"
@@ -58,6 +60,7 @@ const AddBook = () => {
         ></textarea>
         <button type="submit">Ekle</button>
       </form>
+      </div>
     </div>
   );
 };

@@ -7,9 +7,15 @@ from app.routes.review_routes import router as review_router
 
 from app.core.database import Base, engine
 
+from fastapi.staticfiles import StaticFiles
+
+
+
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Readora API")
+
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,

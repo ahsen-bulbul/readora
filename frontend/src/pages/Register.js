@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import API from "../api/api";
 
 function Register() {
@@ -12,43 +12,57 @@ function Register() {
     e.preventDefault();
     try {
       await API.post("/users/register", { username, email, password });
-      alert("Registration successful!");
+      alert("Kayıt başarılı! Şimdi giriş yapabilirsin.");
       navigate("/login");
     } catch (err) {
-      alert("Error during registration");
+      alert("Kayıt sırasında bir hata oluştu");
     }
   };
 
   return (
-    <div className="container mt-5">
-      <h2>Register</h2>
-      <form onSubmit={handleRegister}>
-        <input
-          type="text"
-          placeholder="Username"
-          className="form-control mb-3"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          required
-        />
-        <input
-          type="email"
-          placeholder="Email"
-          className="form-control mb-3"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          className="form-control mb-3"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <button className="btn btn-success w-100">Register</button>
-      </form>
+    <div className="auth-page">
+      <div className="auth-card">
+        <h2 className="auth-title">Kayıt Ol</h2>
+        <p className="auth-subtitle">Hemen kaydol ve kitaplarını paylaşmaya başla.</p>
+        <form onSubmit={handleRegister} className="auth-form">
+          <label>
+            Kullanıcı Adı
+            <input
+              type="text"
+              placeholder="kullanici"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            E-posta
+            <input
+              type="email"
+              placeholder="ornek@mail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Şifre
+            <input
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          <button type="submit" className="auth-button">
+            Kayıt Ol
+          </button>
+        </form>
+        <p className="auth-helper">
+          Zaten hesabın var mı? <Link to="/login">Giriş Yap</Link>
+        </p>
+      </div>
     </div>
   );
 }

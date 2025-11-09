@@ -21,39 +21,42 @@ const Books = () => {
   }, []);
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  const token = localStorage.getItem("access_token");
-  if (!token) {
-    setError("Giriş yapmanız gerekiyor.");
-    return;
-  }
+    e.preventDefault();
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      setError("Giriş yapmanız gerekiyor.");
+      return;
+    }
 
-  try {
-    await createBook(form); // ✅ token artık otomatik gidiyor
-    setForm({ title: "", author: "", description: "" });
-    setSuccess("Kitap eklendi!");
-    fetchBooks();
-  } catch {
-    setError("Kitap eklenemedi.");
-  }
-    };
-
+    try {
+      await createBook(form);
+      setForm({ title: "", author: "", description: "" });
+      setSuccess("Kitap eklendi!");
+      setError("");
+      fetchBooks();
+    } catch {
+      setError("Kitap eklenemedi.");
+      setSuccess("");
+    }
+  };
 
   return (
-    <div className="p-8 bg-gray-100 min-h-screen">
-      <h1 className="text-3xl font-bold text-center mb-6">Kitaplar</h1>
+    <div className="books-page">
+      <div className="books-header">
+        <div>
+          <p>Kitap arşivin</p>
+          <h1>Kitaplar</h1>
+        </div>
+        <span className="books-badge">{books.length}</span>
+      </div>
 
-      {/* Kitap Ekleme Formu */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white shadow-md p-6 rounded-lg max-w-md mx-auto mb-10"
-      >
+      <form onSubmit={handleSubmit} className="books-form">
+        <h2>Yeni Kitap Ekle</h2>
         <input
           type="text"
           placeholder="Kitap Adı"
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
-          className="w-full border p-2 rounded mb-2"
           required
         />
         <input
@@ -61,33 +64,25 @@ const Books = () => {
           placeholder="Yazar"
           value={form.author}
           onChange={(e) => setForm({ ...form, author: e.target.value })}
-          className="w-full border p-2 rounded mb-2"
           required
         />
         <textarea
           placeholder="Açıklama"
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="w-full border p-2 rounded mb-2"
         />
-        <button
-          type="submit"
-          className="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded w-full"
-        >
-          Kitap Ekle
-        </button>
-        {success && <p className="text-green-600 mt-2">{success}</p>}
-        {error && <p className="text-red-600 mt-2">{error}</p>}
+        <button type="submit">Kitap Ekle</button>
+        {success && <p className="form-message success">{success}</p>}
+        {error && <p className="form-message error">{error}</p>}
       </form>
 
-      {/* Kitap Listesi */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="books-grid">
         {books.map((book) => (
-          <div key={book.id} className="bg-white shadow p-4 rounded-lg">
-            <h2 className="text-xl font-semibold">{book.title}</h2>
-            <p className="text-gray-600 italic">{book.author}</p>
-            <p className="text-gray-700 mt-2">{book.description}</p>
-          </div>
+          <article key={book.id} className="books-card">
+            <h3>{book.title}</h3>
+            <p className="books-card-author">{book.author}</p>
+            {book.description && <p>{book.description}</p>}
+          </article>
         ))}
       </div>
     </div>

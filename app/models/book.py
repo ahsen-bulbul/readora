@@ -11,9 +11,14 @@ class Book(Base):
     author = Column(String(100), nullable=False)
     description = Column(Text, nullable=True)
     created_at = Column(TIMESTAMP, default=datetime.utcnow)
+    likes = Column(Integer, default=0, nullable=False)
 
     # 👇 Hangi kullanıcı eklemiş (Foreign Key ile ilişki)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
     # (isteğe bağlı) İlişki nesnesi: user.books ile erişim sağlanabilir
     owner = relationship("User", back_populates="books")
+
+    @property
+    def owner_name(self):
+        return self.owner.username if self.owner else None
