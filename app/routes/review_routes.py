@@ -8,9 +8,13 @@ from app.utils.jwt_handler import get_current_user
 router = APIRouter(prefix="/reviews", tags=["Reviews"])
 
 @router.post("/", response_model=ReviewOut)
-def create_review(review: ReviewCreate, db: Session = Depends(get_db), user_id: int = Depends(get_current_user)):
+def create_review(
+    review: ReviewCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
     service = ReviewService(db)
-    return service.create_review(user_id, review)
+    return service.create_review(current_user, review)
 
 @router.get("/book/{book_id}", response_model=list[ReviewOut])
 def get_reviews(book_id: int, db: Session = Depends(get_db)):

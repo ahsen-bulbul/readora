@@ -9,19 +9,26 @@ import BookDetail from "./pages/BookDetail";
 import Profile from "./pages/Profile";
 import Home from "./pages/Home";
 import UserProfile from "./pages/UserProfile";
+import ShareReading from "./pages/ShareReading";
+import Notifications from "./pages/Notifications";
 import Navbar from "./components/Navbar";
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token"));
+  const [role, setRole] = useState(localStorage.getItem("user_role"));
 
   // Token değiştiğinde yeniden yüklenmesini sağla
   useEffect(() => {
     const handleStorageChange = () => {
       setToken(localStorage.getItem("access_token"));
+      setRole(localStorage.getItem("user_role"));
     };
     window.addEventListener("storage", handleStorageChange);
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
+
+  const isAuthor = role === "author";
+  const isReader = role === "reader";
 
   return (
     <Router>
@@ -36,7 +43,15 @@ function App() {
           <>
             <Route path="/" element={<Home />} />
             <Route path="/books" element={<Books />} />
-            <Route path="/add" element={<AddBook />} />
+            <Route
+              path="/add"
+              element={isAuthor ? <AddBook /> : <Navigate to="/" replace />}
+            />
+            <Route
+              path="/share"
+              element={isReader ? <ShareReading /> : <Navigate to="/" replace />}
+            />
+            <Route path="/notifications" element={<Notifications />} />
             <Route path="/books/:id" element={<BookDetail />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/users/:id" element={<UserProfile />} />

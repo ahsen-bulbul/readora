@@ -119,4 +119,48 @@ export const getUserById = async (userId) => {
   return res.data;
 };
 
+// ===== READINGS =====
+
+export const getReadings = async () => {
+  const res = await API.get("/readings/");
+  return res.data;
+};
+
+export const getMyReadings = async () => {
+  const res = await API.get("/readings/mine");
+  return res.data;
+};
+
+export const createReading = async (data) => {
+  const res = await API.post("/readings/", data);
+  return res.data;
+};
+
+export const updateReading = async (readingId, data) => {
+  const res = await API.put(`/readings/${readingId}`, data);
+  return res.data;
+};
+
+export const deleteReading = async (readingId) => {
+  const res = await API.delete(`/readings/${readingId}`);
+  return res.data;
+};
+
+export const likeReading = async (readingId) => {
+  const res = await API.post(`/readings/${readingId}/like`);
+  return res.data;
+};
+
+// ===== NOTIFICATIONS =====
+
+export const getNotifications = async () => {
+  const res = await API.get("/notifications/");
+  return res.data;
+};
+
+export const markNotificationRead = async (notificationId) => {
+  const res = await API.post(`/notifications/${notificationId}/read`);
+  return res.data;
+};
+
 export default API;

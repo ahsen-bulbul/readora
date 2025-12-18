@@ -208,7 +208,7 @@ function Profile() {
                     <div className="profile-book-head">
                       <div>
                         <h3>{book.title}</h3>
-                        <p>{book.author}</p>
+                        <p>{book.author?.username || book.author_name || "Bilinmeyen Yazar"}</p>
                       </div>
                       <span>
                         {new Date(book.created_at).toLocaleDateString("tr-TR")}

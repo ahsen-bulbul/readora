@@ -39,11 +39,15 @@ class UserService:
             )
 
         hashed_pw = pwd_context.hash(password)
+        role = (user_data.role or "reader").lower()
+        if role not in {"reader", "author"}:
+            raise HTTPException(status_code=400, detail="Invalid role")
 
         new_user = User(
             username=user_data.username,
             email=user_data.email,
             hashed_password=hashed_pw,
+            role=role,
         )
 
         self.db.add(new_user)

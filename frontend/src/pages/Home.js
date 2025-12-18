@@ -1,41 +1,38 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  getBooks,
   getCurrentUser,
+  getReadings,
   searchUsers,
-  getReviewsByBook,
-  likeBook,
+  likeReading,
 } from "../api/api";
 
 const Home = () => {
   const [user, setUser] = useState(null);
-  const [books, setBooks] = useState([]);
+  const [readings, setReadings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [readingError, setReadingError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalBook, setModalBook] = useState(null);
-  const [modalReviews, setModalReviews] = useState([]);
-  const [modalLoading, setModalLoading] = useState(false);
-  const [modalError, setModalError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [userData, bookData] = await Promise.all([
+        const [userData, readingData] = await Promise.all([
           getCurrentUser(),
-          getBooks(),
+          getReadings(),
         ]);
         setUser(userData);
-        setBooks(bookData);
+        setReadings(readingData);
+        setReadingError("");
       } catch (err) {
         console.error("Ana sayfa verileri alınamadı", err);
         setError("Bilgiler yüklenirken bir sorun oluştu.");
+        setReadingError("Okuma paylaşımları yüklenemedi.");
       } finally {
         setLoading(false);
       }
@@ -48,10 +45,10 @@ const Home = () => {
     ? `http://localhost:8000/${user.profile_image}`
     : null;
 
-  const otherBooks = useMemo(() => {
-    if (!user) return books;
-    return books.filter((book) => book.owner_id !== user.id);
-  }, [books, user]);
+  const otherReadings = useMemo(() => {
+    if (!user) return readings;
+    return readings.filter((reading) => reading.user_id !== user.id);
+  }, [readings, user]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -75,44 +72,6 @@ const Home = () => {
       setSearchError("Kullanıcı araması başarısız oldu.");
     } finally {
       setSearchLoading(false);
-    }
-  };
-
-  const openReviewModal = async (book) => {
-    setModalBook(book);
-    setModalOpen(true);
-    setModalReviews([]);
-    setModalLoading(true);
-    setModalError("");
-    try {
-      const data = await getReviewsByBook(book.id);
-      setModalReviews(data);
-    } catch (err) {
-      console.error("Yorumlar getirilemedi", err);
-      setModalError("Yorumlar yüklenirken sorun oluştu.");
-    } finally {
-      setModalLoading(false);
-    }
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    setModalBook(null);
-    setModalReviews([]);
-    setModalError("");
-  };
-
-  const handleLike = async (bookId) => {
-    try {
-      const updated = await likeBook(bookId);
-      setBooks((prev) =>
-        prev.map((book) => (book.id === bookId ? { ...book, likes: updated.likes } : book))
-      );
-      if (modalBook && modalBook.id === bookId) {
-        setModalBook((prev) => ({ ...prev, likes: updated.likes }));
-      }
-    } catch (err) {
-      console.error("Beğeni başarısız", err);
     }
   };
 
@@ -164,9 +123,9 @@ const Home = () => {
             </div>
           </div>
           <p className="home-hero-text">
-            Topluluktaki diğer okurların paylaştığı kitapları aşağıda
-            bulabilirsin. Sen de katkıda bulunmak için &quot;Kitap Ekle&quot;
-            bağlantısını kullanabilirsin.
+            Topluluktaki diğer okurların paylaştığı okuma kayıtlarını aşağıda
+            bulabilirsin. Sen de deneyimlerini paylaşmak için &quot;Okuma Paylaş&quot;
+            sayfasına göz atabilirsin.
           </p>
         </div>
       </section>
@@ -214,112 +173,78 @@ const Home = () => {
             </div>
           )}
         </div>
+      </section>
 
+      <section className="home-books">
         <header className="home-books-header">
           <div>
-            <h2>Topluluk Kitapları</h2>
-            <p>Diğer kullanıcıların eklediği kitaplar kronolojik listelenir.</p>
+            <h2>Diğer Okurların Paylaşımları</h2>
+            <p>Topluluktan gelen okuma kayıtları.</p>
           </div>
-          <span className="home-books-count">{otherBooks.length}</span>
+          <span className="home-books-count">{otherReadings.length}</span>
         </header>
-
-        {otherBooks.length === 0 ? (
-          <div className="home-empty">
-            Şu an diğer kullanıcıların paylaştığı bir kitap bulunmuyor.
-          </div>
+        {readingError && <p className="home-search-error">{readingError}</p>}
+        {otherReadings.length === 0 && !readingError ? (
+          <div className="home-empty">Henüz okuma paylaşımı yok.</div>
         ) : (
           <div className="home-books-list">
-            {otherBooks.map((book) => (
-              <article key={book.id} className="home-book-card">
+            {otherReadings.map((reading) => (
+              <article key={reading.id} className="home-book-card">
                 <div className="home-book-head">
                   <div>
-                    <h3>{book.title}</h3>
-                    <p>{book.author}</p>
+                    <h3>{reading.book?.title}</h3>
+                    <p>
+                      {reading.book?.author?.username ||
+                        reading.book?.author_name ||
+                        "Bilinmeyen Yazar"}
+                    </p>
                   </div>
-                  <span>
-                    {new Date(book.created_at).toLocaleDateString("tr-TR")}
-                  </span>
+                  <span>{reading.rating}/5</span>
                 </div>
-                <p className="home-book-owner">Kullanıcı #{book.owner_id}</p>
-                {book.owner_name && (
-                  <p className="home-book-owner-name">{book.owner_name}</p>
+                <p className="home-book-owner">
+                  {reading.book?.author?.username ||
+                    reading.book?.author_name ||
+                    "Okur"}
+                </p>
+                {reading.comment && <p>{reading.comment}</p>}
+                {reading.quote && <p className="home-book-rating">“{reading.quote}”</p>}
+                {user && reading.user_id !== user.id && (
+                  <div className="home-book-actions">
+                    <button
+                      type="button"
+                      className="home-like-button"
+                      onClick={() => handleReadingLike(reading.id)}
+                    >
+                      ❤ {reading.likes ?? 0}
+                    </button>
+                  </div>
                 )}
-                {book.description && <p>{book.description}</p>}
-                <div className="home-book-actions">
-                  <button
-                    type="button"
-                    className="home-like-button"
-                    onClick={() => handleLike(book.id)}
-                  >
-                    ❤ {book.likes ?? 0}
-                  </button>
-                  <button
-                    type="button"
-                    className="home-book-link"
-                    onClick={() => openReviewModal(book)}
-                  >
-                    Yorumları Aç
-                  </button>
-                </div>
+                {reading.user_id === user.id && (
+                  <p className="home-book-rating">❤ {reading.likes ?? 0}</p>
+                )}
+                <small>
+                  {new Date(reading.created_at).toLocaleDateString("tr-TR")}
+                </small>
               </article>
             ))}
           </div>
         )}
       </section>
 
-      {modalOpen && (
-        <div className="modal-overlay" onClick={closeModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeModal}>
-              ✕
-            </button>
-            {modalBook && (
-              <header className="modal-header">
-                <div>
-                  <p className="modal-meta">Kitap #{modalBook.id}</p>
-                  <h3>{modalBook.title}</h3>
-                  <p className="modal-author">{modalBook.author}</p>
-                </div>
-                <button
-                  type="button"
-                  className="home-like-button"
-                  onClick={() => handleLike(modalBook.id)}
-                >
-                  ❤ {modalBook.likes ?? 0}
-                </button>
-              </header>
-            )}
-            <section className="modal-reviews">
-              {modalLoading ? (
-                <div className="modal-loading">
-                  <div className="loader" />
-                  <p className="state-text">Yorumlar yükleniyor...</p>
-                </div>
-              ) : modalError ? (
-                <p className="home-search-error">{modalError}</p>
-              ) : modalReviews.length === 0 ? (
-                <div className="review-empty">Henüz yorum yapılmamış.</div>
-              ) : (
-                <div className="review-list">
-                  {modalReviews.map((review) => (
-                    <article key={review.id} className="review-card">
-                      <div className="review-card-head">
-                        <span className="review-rating">{review.rating}/5</span>
-                        <span className="review-date">
-                          {new Date(review.created_at).toLocaleDateString("tr-TR")}
-                        </span>
-                      </div>
-                      {review.comment && <p>{review.comment}</p>}
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
 
 export default Home;
+  const handleReadingLike = async (readingId) => {
+    try {
+      const updated = await likeReading(readingId);
+      setReadings((prev) =>
+        prev.map((reading) =>
+          reading.id === readingId ? { ...reading, likes: updated.likes } : reading
+        )
+      );
+    } catch (err) {
+      console.error("Okuma kaydı beğenilemedi", err);
+    }
+  };

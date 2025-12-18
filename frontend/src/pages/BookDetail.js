@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   getBookById,
@@ -12,7 +12,6 @@ const BookDetail = () => {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submitStatus, setSubmitStatus] = useState("");
 
@@ -39,23 +38,16 @@ const BookDetail = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const averageRating = useMemo(() => {
-    if (reviews.length === 0) return null;
-    const sum = reviews.reduce((acc, curr) => acc + curr.rating, 0);
-    return (sum / reviews.length).toFixed(1);
-  }, [reviews]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitStatus("");
     try {
       await createReview({
         book_id: Number(id),
-        rating: Number(rating),
+        rating: 5,
         comment: comment.trim() || null,
       });
       setComment("");
-      setRating(5);
       setSubmitStatus("Değerlendirme kaydedildi!");
       fetchData();
     } catch (err) {
@@ -89,30 +81,21 @@ const BookDetail = () => {
         <div>
           <p className="book-detail-meta">Kitap #{book.id}</p>
           <h1>{book.title}</h1>
-          <p className="book-detail-author">{book.author}</p>
+          <p className="book-detail-author">
+            {book.author?.username || book.author_name || "Bilinmeyen Yazar"}
+          </p>
         </div>
         <div className="book-detail-rating">
-          <span>Ortalama Puan</span>
-          <strong>{averageRating ?? "—"}</strong>
-          {averageRating && <small>{reviews.length} oy</small>}
+          <span>Kitap Puanı</span>
+          <strong>{book.rating ?? "—"}</strong>
         </div>
       </header>
 
       {book.description && <p className="book-detail-description">{book.description}</p>}
 
       <section className="review-form-section">
-        <h2>Bu Kitabı Değerlendir</h2>
+        <h2>Bu Kitabı Yorumla</h2>
         <form className="review-form" onSubmit={handleSubmit}>
-          <label>
-            Puan
-            <select value={rating} onChange={(e) => setRating(e.target.value)}>
-              {[5, 4, 3, 2, 1].map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
           <label>
             Yorum
             <textarea

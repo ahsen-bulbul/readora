@@ -6,9 +6,14 @@ const Navbar = () => {
 
   const handleLogout = () => {
     localStorage.removeItem("access_token");
+    localStorage.removeItem("user_role");
     window.dispatchEvent(new Event("storage"));
     navigate("/login");
   };
+
+  const role = localStorage.getItem("user_role");
+  const isAuthor = role === "author";
+  const isReader = role === "reader";
 
   const getLinkClass = ({ isActive }) =>
     `navbar-link ${isActive ? "active" : ""}`.trim();
@@ -25,8 +30,18 @@ const Navbar = () => {
         <NavLink to="/books" className={getLinkClass}>
           Kitaplar
         </NavLink>
-        <NavLink to="/add" className={getLinkClass}>
-          Kitap Ekle
+        {isAuthor && (
+          <NavLink to="/add" className={getLinkClass}>
+            Kitap Ekle
+          </NavLink>
+        )}
+        {isReader && (
+          <NavLink to="/share" className={getLinkClass}>
+            Okuma Paylaş
+          </NavLink>
+        )}
+        <NavLink to="/notifications" className={getLinkClass}>
+          Bildirimler
         </NavLink>
         <NavLink to="/profile" className={getLinkClass}>
           Profil

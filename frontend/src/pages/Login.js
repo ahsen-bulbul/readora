@@ -11,9 +11,16 @@ function Login() {
     e.preventDefault();
     try {
       const res = await API.post("/users/login", { email, password });
-      localStorage.setItem("access_token", res.data.access_token);
+      const { access_token, user } = res.data;
+      localStorage.setItem("access_token", access_token);
+      if (user?.role) {
+        localStorage.setItem("user_role", user.role);
+      } else {
+        localStorage.removeItem("user_role");
+      }
       window.dispatchEvent(new Event("storage"));
-      navigate("/home");
+      const targetRoute = user?.role === "author" ? "/books" : "/";
+      navigate(targetRoute);
     } catch (err) {
       alert("Geçersiz e-posta veya şifre");
     }

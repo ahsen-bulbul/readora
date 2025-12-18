@@ -10,12 +10,12 @@ router = APIRouter(prefix="/books", tags=["Books"])
 def create_book(
     book: BookCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)  # user_id yerine current_user
+    current_user=Depends(get_current_user)
 ):
+    if current_user.role != "author":
+        raise HTTPException(status_code=403, detail="Only authors can add books")
     service = BookService(db)
     return service.create_book(book, current_user)
-  # id alanını gönder
-
 
 @router.get("/", response_model=list[BookOut])
 def list_books(db: Session = Depends(get_db)):
@@ -25,10 +25,10 @@ def list_books(db: Session = Depends(get_db)):
 @router.get("/mine", response_model=list[BookOut])
 def list_my_books(
     db: Session = Depends(get_db),
-    current_user: int = Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     service = BookService(db)
-    return service.list_books_by_owner(current_user)
+    return service.list_books_by_owner(current_user.id)
 
 
 @router.get("/user/{user_id}", response_model=list[BookOut])
@@ -49,10 +49,10 @@ def get_book(book_id: int, db: Session = Depends(get_db)):
 def like_book(
     book_id: int,
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     service = BookService(db)
-    book = service.like_book(book_id)
+    book = service.like_book(book_id, current_user)
     if not book:
         raise HTTPException(status_code=404, detail="Book not found")
     return book
@@ -63,10 +63,10 @@ def update_book(
     book_id: int,
     book_data: BookUpdate,
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     service = BookService(db)
-    book = service.update_book(book_id, user_id, book_data)
+    book = service.update_book(book_id, current_user.id, book_data)
     if not book:
         raise HTTPException(status_code=404, detail="Book not found or not authorized")
     return book
@@ -76,10 +76,10 @@ def update_book(
 def delete_book(
     book_id: int,
     db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     service = BookService(db)
-    deleted = service.delete_book(book_id, user_id)
+    deleted = service.delete_book(book_id, current_user.id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Book not found or not authorized")
     return {"detail": "Book deleted"}
